@@ -1,0 +1,5 @@
+Timestamp,Frame,Faces,Dominant_Emotion,Happy,Sad,Angry,Neutral,Fear,Surprise,Disgust,Objects,Scene,Scene_Confidence
+19:53:42,30,1,Fear,0,0,0,0,0,0,0,2,Lecture Hall,0.29
+19:53:59,60,1,Fear,0,0,0,0,0,0,0,2,Lecture Hall,0.29
+19:54:15,90,0,Fear,0,0,0,0,0,0,0,2,Lecture Hall,0.29
+19:54:35,120,1,Fear,0,0,0,0,0,0,0,1,Lecture Hall,0.29

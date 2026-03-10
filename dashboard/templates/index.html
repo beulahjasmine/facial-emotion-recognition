@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visual Recognition System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --bg:      #060d1f;
+  --bg2:     #0a1628;
+  --panel:   #0d1e35;
+  --border:  #132440;
+  --border2: #1a3055;
+  --teal:    #00e5cc;
+  --teal2:   rgba(0,229,204,0.08);
+  --teal3:   rgba(0,229,204,0.15);
+  --blue:    #4d9fff;
+  --purple:  #a855f7;
+  --green:   #22d97a;
+  --amber:   #f59e0b;
+  --red:     #f43f5e;
+  --text:    #ccd6f6;
+  --muted:   #4a6080;
+  --muted2:  #2a4060;
+}
+
+html, body {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  overflow-x: hidden;
+}
+
+/* Subtle grid texture */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,229,204,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,204,0.02) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── TOPBAR ──────────────────────────────────────────────── */
+.topbar {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px;
+  height: 56px;
+  background: rgba(6,13,31,0.92);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+}
+
+.brand {
+  display: flex; align-items: center; gap: 12px;
+}
+
+.brand-icon {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--teal), var(--blue));
+  border-radius: 8px;
+  display: grid; place-items: center;
+  font-size: 1rem;
+  box-shadow: 0 0 16px rgba(0,229,204,0.35);
+}
+
+.brand-name {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: -0.3px;
+  color: #fff;
+}
+
+.brand-sub {
+  font-size: 0.6rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-family: 'JetBrains Mono', monospace;
+  margin-top: 1px;
+}
+
+.topbar-center {
+  display: flex; align-items: center; gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.scene-pill {
+  background: var(--teal2);
+  border: 1px solid rgba(0,229,204,0.25);
+  color: var(--teal);
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 1px;
+}
+
+.topbar-right {
+  display: flex; align-items: center; gap: 16px;
+}
+
+.live-indicator {
+  display: flex; align-items: center; gap: 7px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--green);
+  letter-spacing: 1px;
+}
+
+.pulse-ring {
+  position: relative;
+  width: 10px; height: 10px;
+}
+.pulse-ring::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: var(--green);
+  border-radius: 50%;
+  animation: ripple 1.6s ease-out infinite;
+}
+.pulse-ring::after {
+  content: '';
+  position: absolute; inset: 2px;
+  background: var(--green);
+  border-radius: 50%;
+}
+@keyframes ripple {
+  0%   { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+
+#clock {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--text);
+  letter-spacing: 1px;
+}
+
+/* ── PAGE ────────────────────────────────────────────────── */
+.page {
+  position: relative; z-index: 1;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ── STAT CARDS ──────────────────────────────────────────── */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+
+.stat-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.25s, box-shadow 0.25s;
+  animation: slideIn 0.5s ease both;
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--teal), transparent);
+  opacity: 0.6;
+}
+
+.stat-card:nth-child(2)::before { background: linear-gradient(90deg, var(--blue), transparent); }
+.stat-card:nth-child(3)::before { background: linear-gradient(90deg, var(--red), transparent); }
+.stat-card:nth-child(4)::before { background: linear-gradient(90deg, var(--purple), transparent); }
+.stat-card:nth-child(5)::before { background: linear-gradient(90deg, var(--amber), transparent); }
+
+.stat-card:hover {
+  border-color: var(--border2);
+  box-shadow: 0 0 24px rgba(0,229,204,0.06);
+}
+
+@keyframes slideIn {
+  from { opacity:0; transform: translateY(12px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+
+.stat-card:nth-child(1) { animation-delay: 0.05s; }
+.stat-card:nth-child(2) { animation-delay: 0.10s; }
+.stat-card:nth-child(3) { animation-delay: 0.15s; }
+.stat-card:nth-child(4) { animation-delay: 0.20s; }
+.stat-card:nth-child(5) { animation-delay: 0.25s; }
+
+.stat-label {
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.stat-val {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  transition: color 0.4s;
+}
+
+.val-teal   { color: var(--teal); }
+.val-blue   { color: var(--blue); }
+.val-red    { color: var(--red); }
+.val-purple { color: var(--purple); }
+.val-amber  { color: var(--amber); }
+
+.stat-sub {
+  font-size: 0.62rem;
+  color: var(--muted);
+  margin-top: 4px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── VIDEO + RIGHT PANEL ─────────────────────────────────── */
+.mid-section {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 14px;
+}
+
+/* VIDEO */
+.video-wrap {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  animation: slideIn 0.5s ease 0.15s both;
+}
+
+.panel-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+}
+
+.tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  padding: 3px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+}
+
+.tag-teal   { background: var(--teal3); color: var(--teal); border: 1px solid rgba(0,229,204,0.2); }
+.tag-blue   { background: rgba(77,159,255,0.1); color: var(--blue); border: 1px solid rgba(77,159,255,0.2); }
+
+#video-feed {
+  width: 100%; display: block;
+  aspect-ratio: 16/9; object-fit: cover;
+  background: #000;
+}
+
+.video-foot {
+  display: flex; gap: 20px;
+  padding: 10px 16px;
+  background: rgba(0,0,0,0.3);
+  border-top: 1px solid var(--border);
+}
+
+.vstat {
+  display: flex; align-items: center; gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--muted);
+}
+
+.dot { width: 6px; height: 6px; border-radius: 50%; }
+.dot-teal   { background: var(--teal);   box-shadow: 0 0 6px var(--teal); }
+.dot-blue   { background: var(--blue);   box-shadow: 0 0 6px var(--blue); }
+.dot-red    { background: var(--red);    box-shadow: 0 0 6px var(--red); }
+.dot-green  { background: var(--green);  box-shadow: 0 0 6px var(--green); }
+
+/* RIGHT PANEL */
+.right-col {
+  display: flex; flex-direction: column; gap: 12px;
+}
+
+.side-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  animation: slideIn 0.5s ease 0.2s both;
+}
+
+/* Emotion ring */
+.emotion-ring-wrap {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 16px;
+  gap: 10px;
+}
+
+.ring-outer {
+  position: relative; width: 120px; height: 120px;
+}
+
+.ring-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+
+.ring-emoji { font-size: 1.8rem; line-height: 1; }
+.ring-name  {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--teal);
+  margin-top: 3px;
+}
+
+/* Emotion bars */
+.emo-bars { width: 100%; display: flex; flex-direction: column; gap: 5px; padding: 0 16px 14px; }
+
+.emo-row {
+  display: flex; align-items: center; gap: 8px;
+}
+
+.emo-label {
+  font-size: 0.65rem;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--muted);
+  width: 58px; flex-shrink: 0;
+}
+
+.emo-track {
+  flex: 1; height: 5px;
+  background: var(--muted2);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.emo-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 0.6s ease;
+}
+
+.emo-pct {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  color: var(--muted);
+  width: 32px; text-align: right; flex-shrink: 0;
+}
+
+/* Scene card */
+.scene-body { padding: 14px 16px; }
+
+.scene-name {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--teal);
+  margin-bottom: 4px;
+}
+
+.scene-desc {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+
+.scene-conf-bar {
+  height: 4px; background: var(--muted2); border-radius: 2px; overflow: hidden;
+}
+.scene-conf-fill {
+  height: 100%; background: linear-gradient(90deg, var(--teal), var(--blue));
+  border-radius: 2px; transition: width 0.6s ease;
+}
+.scene-conf-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem; color: var(--muted);
+  margin-top: 4px;
+}
+
+/* Object counts */
+.obj-grid { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px; }
+.obj-chip {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--text);
+  display: flex; align-items: center; gap: 5px;
+}
+.obj-chip span { color: var(--teal); font-weight: 500; }
+
+/* ── BOTTOM CHARTS ───────────────────────────────────────── */
+.charts-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 14px;
+}
+
+.chart-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 18px;
+  animation: slideIn 0.5s ease 0.3s both;
+}
+
+.chart-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.chart-h { height: 170px; position: relative; }
+
+/* Report button */
+.report-btn {
+  background: var(--teal2);
+  border: 1px solid rgba(0,229,204,0.3);
+  color: var(--teal);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 1px;
+  padding: 8px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.report-btn:hover {
+  background: rgba(0,229,204,0.18);
+  box-shadow: 0 0 14px rgba(0,229,204,0.2);
+}
+
+.footer {
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon">🧠</div>
+    <div>
+      <div class="brand-name">VisionAI</div>
+      <div class="brand-sub">Visual Recognition System</div>
+    </div>
+  </div>
+  <div class="topbar-center">
+    Scene: <span class="scene-pill" id="top-scene">Analysing…</span>
+  </div>
+  <div class="topbar-right">
+    <div class="live-indicator"><div class="pulse-ring"></div>LIVE</div>
+    <span id="clock">--:--:--</span>
+  </div>
+</header>
+
+<main class="page">
+
+  <!-- STAT CARDS -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Faces Detected</div>
+      <div class="stat-val val-teal" id="v-faces">0</div>
+      <div class="stat-sub">in current frame</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Dominant Emotion</div>
+      <div class="stat-val val-blue" id="v-emotion" style="font-size:1.3rem;">Neutral</div>
+      <div class="stat-sub" id="v-emotion-conf">confidence —</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Objects Detected</div>
+      <div class="stat-val val-red" id="v-objects">0</div>
+      <div class="stat-sub">in scene</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Scene Type</div>
+      <div class="stat-val val-purple" id="v-scene" style="font-size:1rem;margin-top:4px;">—</div>
+      <div class="stat-sub" id="v-scene-conf">confidence —</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Session Frames</div>
+      <div class="stat-val val-amber" id="v-frames">0</div>
+      <div class="stat-sub">analysed total</div>
+    </div>
+  </div>
+
+  <!-- VIDEO + RIGHT -->
+  <div class="mid-section">
+
+    <!-- VIDEO -->
+    <div class="video-wrap">
+      <div class="panel-head">
+        <span class="panel-label">📹 Live Camera Feed</span>
+        <div style="display:flex;gap:6px;">
+          <span class="tag tag-teal">YOLOv8</span>
+          <span class="tag tag-blue">CNN Emotion</span>
+        </div>
+      </div>
+      <img id="video-feed" src="/video_feed" alt="Camera loading…">
+      <div class="video-foot">
+        <div class="vstat"><div class="dot dot-teal"></div>Object Detection</div>
+        <div class="vstat"><div class="dot dot-blue"></div>Face Recognition</div>
+        <div class="vstat" id="vf-emotion-status"><div class="dot dot-green"></div>Emotion CNN Active</div>
+        <div class="vstat" id="vf-scene-foot"><div class="dot dot-teal"></div><span id="vf-scene-text">Scene: —</span></div>
+      </div>
+    </div>
+
+    <!-- RIGHT COL -->
+    <div class="right-col">
+
+      <!-- Emotion ring -->
+      <div class="side-card">
+        <div class="panel-head">
+          <span class="panel-label">😊 Emotion Analysis</span>
+          <span class="tag tag-blue">CNN</span>
+        </div>
+        <div class="emotion-ring-wrap">
+          <div class="ring-outer">
+            <canvas id="emotionRing"></canvas>
+            <div class="ring-center">
+              <div class="ring-emoji" id="emo-emoji">😐</div>
+              <div class="ring-name"  id="emo-name">Neutral</div>
+            </div>
+          </div>
+        </div>
+        <div class="emo-bars" id="emo-bars">
+          <!-- filled by JS -->
+        </div>
+      </div>
+
+      <!-- Scene -->
+      <div class="side-card">
+        <div class="panel-head">
+          <span class="panel-label">🏫 Scene Understanding</span>
+        </div>
+        <div class="scene-body">
+          <div class="scene-name" id="sc-name">Analysing…</div>
+          <div class="scene-desc" id="sc-desc">Gathering scene data…</div>
+          <div class="scene-conf-bar">
+            <div class="scene-conf-fill" id="sc-conf-fill" style="width:0%"></div>
+          </div>
+          <div class="scene-conf-label" id="sc-conf-label">Confidence: 0%</div>
+        </div>
+      </div>
+
+      <!-- Object chips -->
+      <div class="side-card">
+        <div class="panel-head">
+          <span class="panel-label">📦 Detected Objects</span>
+        </div>
+        <div class="obj-grid" id="obj-chips">
+          <div style="color:var(--muted);font-size:0.7rem;padding:4px;">Waiting…</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-title">📈 Emotion Distribution Over Time</div>
+      <div class="chart-h"><canvas id="timelineChart"></canvas></div>
+    </div>
+    <div class="chart-card" style="display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <div class="chart-title">📊 Face Count Timeline</div>
+        <div class="chart-h"><canvas id="faceChart"></canvas></div>
+      </div>
+      <div style="margin-top:12px;">
+        <button class="report-btn" onclick="saveReport()">⬇ SAVE SESSION REPORT</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">VisionAI · Facial Emotion Detection & Scene Understanding · Auto-refresh 1s</div>
+
+</main>
+
+<script>
+// ── COLOUR MAP ──────────────────────────────────────────────
+const EMO_COLORS = {
+  Happy:    '#22d97a', Sad:      '#4d9fff', Angry:    '#f43f5e',
+  Fear:     '#00e5cc', Surprise: '#f59e0b', Disgust:  '#a855f7', Neutral:  '#8892b0',
+};
+const EMO_EMOJI = {
+  Happy:'😊', Sad:'😢', Angry:'😠', Fear:'😨',
+  Surprise:'😮', Disgust:'🤢', Neutral:'😐', Unknown:'❓',
+};
+const EMOTIONS = ['Happy','Sad','Angry','Fear','Surprise','Disgust','Neutral'];
+
+// ── CHARTS ──────────────────────────────────────────────────
+const mono = "'JetBrains Mono', monospace";
+const gridC = '#132440';
+
+// Emotion donut
+const ringCtx = document.getElementById('emotionRing').getContext('2d');
+const ringChart = new Chart(ringCtx, {
+  type: 'doughnut',
+  data: {
+    labels: EMOTIONS,
+    datasets: [{ data: EMOTIONS.map(()=>1), backgroundColor: EMOTIONS.map(e=>EMO_COLORS[e]),
+      borderWidth: 0, hoverOffset: 0 }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:true, cutout:'70%',
+    plugins:{ legend:{display:false}, tooltip:{enabled:false} },
+    animation:{ duration:700, easing:'easeInOutQuart' }
+  }
+});
+
+// Timeline chart (emotion lines)
+const tlCtx = document.getElementById('timelineChart').getContext('2d');
+const tlChart = new Chart(tlCtx, {
+  type: 'line',
+  data: {
+    labels: [],
+    datasets: EMOTIONS.map(e => ({
+      label: e, data: [],
+      borderColor: EMO_COLORS[e],
+      backgroundColor: 'transparent',
+      tension: 0.4, pointRadius: 0, borderWidth: 1.5,
+    }))
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    interaction:{ mode:'index', intersect:false },
+    plugins:{ legend:{ position:'top', labels:{ font:{family:mono,size:9}, color:'#4a6080', boxWidth:8, padding:10 }}},
+    scales:{
+      x:{ ticks:{font:{family:mono,size:8},color:'#4a6080',maxTicksLimit:6}, grid:{color:gridC}},
+      y:{ min:0, max:100, ticks:{font:{family:mono,size:8},color:'#4a6080'}, grid:{color:gridC}}
+    }
+  }
+});
+
+// Face chart
+const fcCtx = document.getElementById('faceChart').getContext('2d');
+const faceChart = new Chart(fcCtx, {
+  type: 'line',
+  data: {
+    labels: [],
+    datasets: [{
+      label: 'Faces', data: [],
+      borderColor: '#00e5cc', backgroundColor: 'rgba(0,229,204,0.06)',
+      fill:true, tension:0.4, pointRadius:2, borderWidth:2,
+    }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false} },
+    scales:{
+      x:{ ticks:{font:{family:mono,size:8},color:'#4a6080',maxTicksLimit:5}, grid:{color:gridC}},
+      y:{ min:0, ticks:{font:{family:mono,size:8},color:'#4a6080',stepSize:1}, grid:{color:gridC}}
+    }
+  }
+});
+
+// ── CLOCK ────────────────────────────────────────────────────
+setInterval(() => {
+  document.getElementById('clock').textContent = new Date().toTimeString().slice(0,8);
+}, 1000);
+
+// ── SESSION FRAME COUNTER ────────────────────────────────────
+let totalFrames = 0;
+setInterval(() => { document.getElementById('v-frames').textContent = ++totalFrames; }, 300);
+
+// ── UPDATE UI ────────────────────────────────────────────────
+function update(data) {
+  const emotion = data.dominant_emotion || 'Neutral';
+  const dist    = data.emotion_dist     || {};
+  const scene   = data.scene            || '—';
+  const sConf   = Math.round((data.scene_conf || 0) * 100);
+  const counts  = data.counts           || {};
+
+  // Stat cards
+  document.getElementById('v-faces').textContent   = data.faces ?? 0;
+  document.getElementById('v-objects').textContent = data.objects ?? 0;
+  document.getElementById('v-emotion').textContent = emotion;
+  document.getElementById('v-scene').textContent   = scene;
+  document.getElementById('v-scene-conf').textContent  = `confidence ${sConf}%`;
+  document.getElementById('v-emotion-conf').textContent = `${data.emotion_emoji || '😐'} detected`;
+
+  // Topbar scene
+  document.getElementById('top-scene').textContent   = scene;
+  document.getElementById('sc-name').textContent     = scene;
+  document.getElementById('sc-desc').textContent     = data.scene_desc || '…';
+  document.getElementById('sc-conf-fill').style.width = sConf + '%';
+  document.getElementById('sc-conf-label').textContent = `Confidence: ${sConf}%`;
+  document.getElementById('vf-scene-text').textContent  = `Scene: ${scene}`;
+
+  // Emotion ring
+  document.getElementById('emo-emoji').textContent = EMO_EMOJI[emotion] || '😐';
+  document.getElementById('emo-name').textContent  = emotion;
+  const ringVals = EMOTIONS.map(e => dist[e] || 0);
+  ringChart.data.datasets[0].data = ringVals.map(v => Math.max(v, 0.5));
+  ringChart.update('none');
+
+  // Emotion bars
+  const barsEl = document.getElementById('emo-bars');
+  barsEl.innerHTML = '';
+  EMOTIONS.forEach(e => {
+    const val = dist[e] || 0;
+    barsEl.innerHTML += `
+      <div class="emo-row">
+        <div class="emo-label">${e}</div>
+        <div class="emo-track"><div class="emo-fill" style="width:${val}%;background:${EMO_COLORS[e]}"></div></div>
+        <div class="emo-pct">${val}%</div>
+      </div>`;
+  });
+
+  // Object chips
+  const chipsEl = document.getElementById('obj-chips');
+  if (Object.keys(counts).length > 0) {
+    chipsEl.innerHTML = '';
+    Object.entries(counts).forEach(([label, cnt]) => {
+      chipsEl.innerHTML += `<div class="obj-chip">${label} <span>${cnt}</span></div>`;
+    });
+  }
+
+  // Charts
+  if (data.chart && data.chart.labels.length > 0) {
+    tlChart.data.labels = data.chart.labels;
+    EMOTIONS.forEach((e, i) => {
+      tlChart.data.datasets[i].data = (data.chart.emotions || {})[e] || [];
+    });
+    tlChart.update('none');
+
+    faceChart.data.labels = data.chart.labels;
+    faceChart.data.datasets[0].data = data.chart.faces || [];
+    faceChart.update('none');
+  }
+}
+
+// ── REPORT BUTTON ────────────────────────────────────────────
+function saveReport() {
+  fetch('/api/report')
+    .then(r => r.json())
+    .then(d => {
+      alert(d.saved
+        ? `✅ Report saved!\n${d.path}`
+        : '❌ Could not save report.');
+    });
+}
+
+// ── POLL ─────────────────────────────────────────────────────
+setInterval(() => {
+  fetch('/api/stats').then(r => r.json()).then(update).catch(()=>{});
+}, 1000);
+</script>
+</body>
+</html>
